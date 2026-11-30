@@ -21,6 +21,7 @@ import { WeightInputModal } from '../components/WeightInputModal';
 import { QuickAmountModal } from '../components/QuickAmountModal';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import { getOutboxDB } from '../db/outbox';
+import { api } from '../lib/api';
 import { openWhatsAppReceipt } from '../lib/whatsappReceipt';
 import { getBusinessTypeInfo, seedDemoProductsForTenant } from '../lib/businessTypes';
 
@@ -445,9 +446,42 @@ export const PosPage = () => {
     const [mobileCartOpen, setMobileCartOpen] = useState(false);
     const searchInputRef = useRef<HTMLInputElement>(null);
 
+    // ── Mapa de Categorías (ID -> Nombre) para no mostrar UUIDs ────────────
+    const [categoryMap, setCategoryMap] = useState<Record<string, string>>(() => {
+        try {
+            const cached = JSON.parse(localStorage.getItem('pos_categories_cache') || '[]');
+            if (Array.isArray(cached)) {
+                return Object.fromEntries(cached.map((c: any) => [c.id, c.name]));
+            }
+        } catch { /* ignore */ }
+        return {};
+    });
+
+    useEffect(() => {
+        api.get<any>('/categories')
+            .then(res => {
+                const list = Array.isArray(res) ? res : res?.data;
+                if (Array.isArray(list)) {
+                    localStorage.setItem('pos_categories_cache', JSON.stringify(list));
+                    setCategoryMap(Object.fromEntries(list.map((c: any) => [c.id, c.name])));
+                }
+            })
+            .catch(() => { /* offline: usar caché local */ });
+    }, []);
+
+    const isQuickSalePlaceholder = (item: ItemDocType) => {
+        const n = item.name.trim().toLowerCase();
+        return n === 'varios / venta rápida' || n === 'venta rápida';
+    };
+
+    const visibleItems = useMemo(
+        () => items.filter(i => !isQuickSalePlaceholder(i)),
+        [items]
+    );
+
     const filtered = useMemo(() => {
         const q = search.toLowerCase().trim();
-        let result = items;
+        let result = visibleItems;
         if (categoryFilter) {
             result = result.filter(i => i.category_id === categoryFilter);
         }
@@ -457,16 +491,18 @@ export const PosPage = () => {
         if (!q) return result;
         return result.filter(
             i => i.name.toLowerCase().includes(q) ||
-                 (i.category_id && i.category_id.toLowerCase().includes(q)) ||
+                 (i.category_id && (categoryMap[i.category_id] || i.category_id).toLowerCase().includes(q)) ||
                  (i.itemNumber && i.itemNumber.toLowerCase().includes(q))
         );
-    }, [items, search, categoryFilter]);
+    }, [visibleItems, search, categoryFilter, inStockOnly, categoryMap]);
 
     // ── Unique categories for filter ─────────────────────────
     const categories = useMemo(() => {
-        const cats = new Set(items.map(i => i.category_id).filter(Boolean) as string[]);
-        return Array.from(cats).sort();
-    }, [items]);
+        const cats = new Set(visibleItems.map(i => i.category_id).filter(Boolean) as string[]);
+        return Array.from(cats).sort((a, b) =>
+            (categoryMap[a] || a).localeCompare(categoryMap[b] || b)
+        );
+    }, [visibleItems, categoryMap]);
 
     // ── Handler para agregar al carrito (respeta sellBy) ───────────────────
     const handleAddToCart = useCallback((item: ItemDocType) => {
@@ -691,7 +727,7 @@ export const PosPage = () => {
                                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                                         }`}
                                     >
-                                        {cat}
+                                        {categoryMap[cat] || cat}
                                     </button>
                                 ))}
                             </div>
