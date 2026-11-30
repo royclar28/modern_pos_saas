@@ -536,14 +536,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             {(paymentMethod === 'PAGO_MOVIL' || paymentMethod === 'PUNTO') && (
                                 <div className="mb-4">
                                     <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2 block">
-                                        Referencia o Lote (Opcional en Punto)
+                                        {paymentMethod === 'PUNTO' ? 'Referencia o Lote (Opcional)' : 'Referencia o Teléfono (Opcional)'}
                                     </label>
                                     <input
                                         type="text"
                                         value={reference}
                                         onChange={(e) => setReference(e.target.value)}
                                         className="w-full px-4 py-3 text-lg font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white border-2 border-slate-200 dark:border-slate-700 rounded-xl focus:border-violet-500 focus:ring-2 focus:ring-violet-200 dark:focus:ring-violet-900 transition-all font-mono tracking-wider"
-                                        placeholder="Ej: 0424XXXXXXXX"
+                                        placeholder={paymentMethod === 'PUNTO' ? 'Ej: Lote 001 / Ref. 1234' : 'Ej: 0424XXXXXXXX'}
                                         onKeyDown={(e) => {
                                             if (e.key === 'Enter') handleConfirm();
                                         }}
@@ -554,7 +554,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             <div className="mb-4">
                                 <div className="flex justify-between items-center mb-2">
                                     <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-                                        Monto a Entregar ({paymentMethod === 'DIVISA' ? '$' : 'Bs.'})
+                                        {paymentMethod === 'DIVISA'
+                                            ? 'Monto Recibido ($)'
+                                            : paymentMethod === 'EFECTIVO_BS'
+                                            ? 'Monto Recibido (Bs.)'
+                                            : 'Monto a Cobrar (Bs.)'}
                                     </label>
                                     {remainingUsd > 0 && payments.length > 0 && (
                                         <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
