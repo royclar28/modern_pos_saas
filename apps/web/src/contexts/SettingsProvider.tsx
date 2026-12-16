@@ -4,7 +4,9 @@ import { useAuth } from './AuthProvider';
 export type StoreSettings = {
     default_tax_rate: string; // e.g. "16"
     currency_symbol: string;  // e.g. "$"
-    exchange_rate: string;    // e.g. "36.25"
+    exchange_rate: string;    // e.g. "36.25" (BCV USD)
+    exchange_rate_eur?: string;  // BCV EUR
+    exchange_rate_usdt?: string; // Binance P2P USDT
     company: string;
     business_type?: string;   // e.g. "MINIMARKET" | "FERRETERIA" | "LICORERIA" | ...
     timezone: string;
@@ -22,6 +24,8 @@ export type ParsedSettings = {
     raw: StoreSettings;
     taxRate: number;        
     exchangeRate: number;   
+    exchangeRateEur: number;
+    exchangeRateUsdt: number;
     currencySymbol: string;
     company: string;
     businessType: string;
@@ -154,10 +158,13 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setDarkMode(prev => !prev);
     };
 
+    const parsedExchangeRate = Math.max(1, Number(raw.exchange_rate) || 1);
     const value: ParsedSettings = {
         raw,
         taxRate: Math.max(0, Number(raw.default_tax_rate) || 0),
-        exchangeRate: Math.max(1, Number(raw.exchange_rate) || 1),
+        exchangeRate: parsedExchangeRate,
+        exchangeRateEur: Math.max(1, Number(raw.exchange_rate_eur) || parsedExchangeRate),
+        exchangeRateUsdt: Math.max(1, Number(raw.exchange_rate_usdt) || parsedExchangeRate),
         currencySymbol: raw.currency_symbol || '$',
         company: raw.company || 'Mi Negocio',
         businessType: raw.business_type || 'MINIMARKET',

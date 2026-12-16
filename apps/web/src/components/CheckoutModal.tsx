@@ -6,6 +6,8 @@ import { enqueueSyncEvent, generateId } from '../db/enqueueSyncEvent';
 import { SyncEntityType, SyncAction } from '../db/outbox.types';
 import { useAuth } from '../contexts/AuthProvider';
 
+export type CheckoutRateType = 'USD' | 'EUR' | 'USDT';
+
 export interface PaymentData {
     paymentMethod: PaymentMethod | 'MIXTO';
     reference?: string;
@@ -13,6 +15,8 @@ export interface PaymentData {
     changeAmount?: number;
     changeBs?: number;
     changeMethod?: ChangeMethod;
+    exchangeRate?: number;
+    rateLabel?: string;
     customerId?: string;
     payments?: ArrayPayment[];
 }
@@ -21,6 +25,8 @@ interface CheckoutModalProps {
     isOpen: boolean;
     total: number;
     exchangeRate: number;
+    exchangeRateEur?: number;
+    exchangeRateUsdt?: number;
     onClose: () => void;
     onConfirm: (paymentData: PaymentData) => void;
     isProcessing?: boolean;
@@ -125,6 +131,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     isOpen,
     total,
     exchangeRate,
+    exchangeRateEur,
+    exchangeRateUsdt,
     onClose,
     onConfirm,
     isProcessing = false,
@@ -140,6 +148,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     const [amountReceived, setAmountReceived] = useState<string>('');
     const [reference, setReference] = useState<string>('');
     const [changeMethod, setChangeMethod] = useState<ChangeMethod>('DIVISA');
+    const [rateType, setRateType] = useState<CheckoutRateType>('USD');
+    const [showRateSelector, setShowRateSelector] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
 
     // Fiado state
@@ -161,6 +171,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             setAmountReceived('');
             setReference('');
             setChangeMethod('DIVISA');
+            setRateType('USD');
+            setShowRateSelector(false);
             setCustomerSearch('');
             setSelectedCustomer(null);
             setShowNewCustomerForm(false);
@@ -201,16 +213,33 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
     if (!isOpen) return null;
 
+    const eurRate = exchangeRateEur && exchangeRateEur > 0 ? exchangeRateEur : exchangeRate;
+    const usdtRate = exchangeRateUsdt && exchangeRateUsdt > 0 ? exchangeRateUsdt : exchangeRate;
+    const activeRate = rateType === 'EUR' ? eurRate : rateType === 'USDT' ? usdtRate : exchangeRate;
+    const activeRateLabel = rateType === 'EUR' ? 'Euro BCV' : rateType === 'USDT' ? 'USDT Binance' : 'Dólar BCV';
+
     const isSplitPayment = payments.length > 0;
-    const totalBs = total * exchangeRate;
+    const totalBs = total * activeRate;
     const totalPaidUsd = payments.reduce((acc, p) => acc + p.amountUsd, 0);
-    const totalPaidBs = totalPaidUsd * exchangeRate;
+    const totalPaidBs = totalPaidUsd * activeRate;
 
     const remainingUsd = Math.max(0, total - totalPaidUsd);
-    const remainingBs = remainingUsd * exchangeRate;
+    const remainingBs = remainingUsd * activeRate;
 
     const changeUsd = Math.max(0, totalPaidUsd - total);
-    const changeBsCalc = Math.max(0, changeUsd * exchangeRate);
+    const changeBsCalc = Math.max(0, changeUsd * activeRate);
+
+    const handleSelectRateType = (nextType: CheckoutRateType) => {
+        const nextRate = nextType === 'EUR' ? eurRate : nextType === 'USDT' ? usdtRate : exchangeRate;
+        const parsedInput = parseFloat(amountReceived);
+        const isBsMethod = paymentMethod === 'EFECTIVO_BS' || paymentMethod === 'PAGO_MOVIL' || paymentMethod === 'PUNTO';
+
+        if (isBsMethod && !isNaN(parsedInput) && Math.abs(parsedInput - remainingBs) < 0.05) {
+            setAmountReceived((remainingUsd * nextRate).toFixed(2));
+        }
+
+        setRateType(nextType);
+    };
 
     const isFiado = paymentMethod === 'FIADO';
     
@@ -222,7 +251,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         setPayments(prev => [...prev, {
             method,
             amountUsd: amtUsd,
-            amountBs: amtUsd * exchangeRate,
+            amountBs: amtUsd * activeRate,
             reference: ref
         }]);
         setAmountReceived('');
@@ -237,13 +266,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         if (paymentMethod === 'DIVISA') {
             addPayment('DIVISA', val);
         } else if (paymentMethod === 'EFECTIVO_BS') {
-            addPayment('EFECTIVO_BS', val / exchangeRate);
+            addPayment('EFECTIVO_BS', val / activeRate);
         } else if (paymentMethod === 'PAGO_MOVIL' || paymentMethod === 'PUNTO') {
             if (paymentMethod === 'PAGO_MOVIL' && !reference.trim()) {
                 alert('Referencia es requerida para Pago Móvil');
                 return;
             }
-            addPayment(paymentMethod, val / exchangeRate, reference);
+            addPayment(paymentMethod, val / activeRate, reference);
         }
     };
 
@@ -262,6 +291,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 amountReceived: 0,
                 changeAmount: 0,
                 changeBs: 0,
+                exchangeRate: activeRate,
+                rateLabel: activeRateLabel,
             });
             return;
         }
@@ -271,12 +302,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         const currentInputVal = parseFloat(amountReceived) || 0;
 
         if (currentInputVal > 0 && remainingUsd > 0.001) {
-            let amtUsd = paymentMethod === 'DIVISA' ? currentInputVal : currentInputVal / exchangeRate;
+            let amtUsd = paymentMethod === 'DIVISA' ? currentInputVal : currentInputVal / activeRate;
             if (amtUsd > 0) {
                 finalPayments.push({
                     method: paymentMethod,
                     amountUsd: amtUsd,
-                    amountBs: amtUsd * exchangeRate,
+                    amountBs: amtUsd * activeRate,
                     reference: reference || undefined,
                 });
             }
@@ -287,12 +318,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         // Caso 1: Pagos parciales o divididos
         if (finalPayments.length > 0) {
             if (effectivePaidUsd < (total - 0.01)) {
-                alert(`Falta por cubrir: $${Math.max(0, total - effectivePaidUsd).toFixed(2)} (Bs. ${(Math.max(0, total - effectivePaidUsd) * exchangeRate).toFixed(2)})`);
+                alert(`Falta por cubrir: $${Math.max(0, total - effectivePaidUsd).toFixed(2)} (Bs. ${(Math.max(0, total - effectivePaidUsd) * activeRate).toFixed(2)})`);
                 return;
             }
 
             const effectiveChangeUsd = Math.max(0, effectivePaidUsd - total);
-            const effectiveChangeBs = effectiveChangeUsd * exchangeRate;
+            const effectiveChangeBs = effectiveChangeUsd * activeRate;
 
             const payload: PaymentData = {
                 paymentMethod: finalPayments.length === 1 ? finalPayments[0].method : 'MIXTO',
@@ -302,6 +333,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 changeAmount: parseFloat(effectiveChangeUsd.toFixed(2)),
                 changeBs: parseFloat(effectiveChangeBs.toFixed(2)),
                 changeMethod: effectiveChangeUsd > 0.01 ? changeMethod : undefined,
+                exchangeRate: activeRate,
+                rateLabel: activeRateLabel,
             };
 
             if (finalPayments.length === 1 && finalPayments[0].reference) {
@@ -324,12 +357,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             payments: [{
                 method: paymentMethod,
                 amountUsd: total,
-                amountBs: total * exchangeRate,
+                amountBs: total * activeRate,
                 reference: reference || undefined
             }],
             amountReceived: parseFloat(total.toFixed(2)),
             changeAmount: 0,
             changeBs: 0,
+            exchangeRate: activeRate,
+            rateLabel: activeRateLabel,
         };
         if (reference) payload.reference = reference;
         onConfirm(payload);
@@ -343,10 +378,57 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 
                 {/* ── LEFT PANE (Payment Calculator & List) ── */}
                 <div className="w-full md:w-1/2 bg-slate-50 dark:bg-slate-900 p-6 flex flex-col border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-700">
-                    <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight flex justify-between items-center mb-6">
-                        <span>💳 Resumen de Cobro</span>
-                        <span className="text-sm font-bold text-slate-500 dark:text-slate-300 bg-slate-200 dark:bg-slate-800 px-2 py-1 rounded">Tasa: Bs. {exchangeRate.toFixed(2)}</span>
-                    </h2>
+                    <div className="mb-5">
+                        <h2 className="text-xl font-black text-slate-800 dark:text-white tracking-tight flex justify-between items-center gap-2">
+                            <span>💳 Resumen de Cobro</span>
+                            <span className={`text-xs font-bold px-2.5 py-1 rounded-lg ${
+                                rateType === 'EUR'
+                                    ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-200'
+                                    : rateType === 'USDT'
+                                    ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200'
+                                    : 'text-slate-600 dark:text-slate-300 bg-slate-200 dark:bg-slate-800'
+                            }`}>
+                                {activeRateLabel}: Bs. {activeRate.toFixed(2)}
+                            </span>
+                        </h2>
+
+                        <div className="mt-2.5">
+                            <button
+                                type="button"
+                                onClick={() => setShowRateSelector(prev => !prev)}
+                                className="text-xs font-bold text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 flex items-center gap-1.5 transition-colors cursor-pointer"
+                            >
+                                <span>💱</span>
+                                <span>{showRateSelector ? 'Ocultar otras tasas' : 'Cobrar con otra tasa (Euro / USDT)'}</span>
+                            </button>
+
+                            {(showRateSelector || rateType !== 'USD') && (
+                                <div className="grid grid-cols-3 gap-1.5 mt-2 p-1.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                                    {[
+                                        { key: 'USD' as CheckoutRateType, flag: '🇺🇸', label: 'Dólar BCV', val: exchangeRate },
+                                        { key: 'EUR' as CheckoutRateType, flag: '🇪🇺', label: 'Euro BCV', val: eurRate },
+                                        { key: 'USDT' as CheckoutRateType, flag: '🪙', label: 'USDT Binance', val: usdtRate },
+                                    ].map(opt => (
+                                        <button
+                                            key={opt.key}
+                                            type="button"
+                                            onClick={() => handleSelectRateType(opt.key)}
+                                            className={`py-2 px-1.5 rounded-lg text-center transition-all border ${
+                                                rateType === opt.key
+                                                    ? 'bg-violet-600 text-white border-violet-600 shadow-sm'
+                                                    : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-transparent hover:border-slate-300 dark:hover:border-slate-600'
+                                            }`}
+                                        >
+                                            <div className="text-[11px] font-black leading-tight">{opt.flag} {opt.label}</div>
+                                            <div className={`text-[10px] font-bold mt-0.5 ${rateType === opt.key ? 'text-violet-100' : 'text-slate-400'}`}>
+                                                Bs. {opt.val.toFixed(2)}
+                                            </div>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
 
                     <div className="space-y-4">
                         <div className="flex justify-between items-end border-b border-slate-200 dark:border-slate-700 pb-3">

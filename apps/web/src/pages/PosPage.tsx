@@ -284,6 +284,7 @@ const CartRow = ({
 
 // ─── Success Modal ────────────────────────────────────────────────────────────
 const SaleCompleteModal = ({ sale, onClose, exchangeRate, storeName }: { sale: SaleDocType, onClose: () => void, exchangeRate: number, storeName: string }) => {
+    const effectiveRate = sale.exchangeRate || exchangeRate;
     const [isPrinting, setIsPrinting] = useState(false);
     const [printMode, setPrintMode] = useState<'thermal' | 'fiscal'>('thermal');
     const [whatsappPhone, setWhatsappPhone] = useState('');
@@ -308,7 +309,7 @@ const SaleCompleteModal = ({ sale, onClose, exchangeRate, storeName }: { sale: S
             toast.error('Ingresa el número de WhatsApp del cliente (ej. 04121234567)');
             return;
         }
-        const ok = openWhatsAppReceipt(whatsappPhone, sale, storeName, exchangeRate, customerName);
+        const ok = openWhatsAppReceipt(whatsappPhone, sale, storeName, effectiveRate, customerName);
         if (!ok) {
             toast.error('Número de teléfono inválido');
         } else {
@@ -350,7 +351,10 @@ const SaleCompleteModal = ({ sale, onClose, exchangeRate, storeName }: { sale: S
                         <span className="text-slate-600 dark:text-slate-300">Total Pagado</span>
                         <div className="text-right">
                             <div className="text-xl text-violet-700 dark:text-violet-400 font-black">${formatCurrency(sale.total)}</div>
-                            <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">Bs. {formatCurrency(sale.total * exchangeRate)}</div>
+                            <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                                Bs. {formatCurrency(sale.total * effectiveRate)}
+                                {sale.rateLabel && sale.rateLabel !== 'Dólar BCV' ? ` (${sale.rateLabel})` : ''}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -423,7 +427,7 @@ const SaleCompleteModal = ({ sale, onClose, exchangeRate, storeName }: { sale: S
 export const PosPage = () => {
     const { items, isLoading } = useItems();
     const { cartItems, totals, addToCart, removeFromCart, setQuantity, clearCart, checkout, exchangeRate, refetchSettings } = useCart();
-    const { enableCreditSales, company, businessType, toggleDarkMode, darkMode } = useSettings();
+    const { enableCreditSales, company, businessType, toggleDarkMode, darkMode, exchangeRateEur, exchangeRateUsdt } = useSettings();
     const { user } = useAuth();
     const { isHighVis } = useHighVisibility();
     const { hasOpenShift, currentShift } = useCashShift();
@@ -974,6 +978,8 @@ export const PosPage = () => {
                 isOpen={isCheckoutModalOpen}
                 total={totals.total}
                 exchangeRate={exchangeRate}
+                exchangeRateEur={exchangeRateEur}
+                exchangeRateUsdt={exchangeRateUsdt}
                 onClose={() => setIsCheckoutModalOpen(false)}
                 onConfirm={processCheckout}
                 isProcessing={isProcessing}

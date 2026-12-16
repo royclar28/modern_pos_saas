@@ -252,6 +252,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
             changeAmount: paymentData.changeAmount,
             changeBs: paymentData.changeBs,
             changeMethod: paymentData.changeMethod,
+            exchangeRate: paymentData.exchangeRate,
+            rateLabel: paymentData.rateLabel,
             customerId: paymentData.customerId,
             payments: paymentData.payments,
             status: paymentData.paymentMethod === 'FIADO' ? 'PENDIENTE' : undefined,

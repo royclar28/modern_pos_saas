@@ -74,8 +74,10 @@ export function buildWhatsAppReceiptText(
     if (sale.taxAmount > 0) {
         lines.push(`IVA (${sale.taxPercent}%): $${sale.taxAmount.toFixed(2)}`);
     }
+    const effectiveRate = sale.exchangeRate || exchangeRate;
+    const rateTag = sale.rateLabel ? `Tasa ${sale.rateLabel}` : 'Tasa';
     lines.push(`💰 *TOTAL USD: $${sale.total.toFixed(2)}*`);
-    lines.push(`🇻🇪 *TOTAL Bs.: Bs. ${(sale.total * exchangeRate).toFixed(2)}* _(Tasa: ${exchangeRate.toFixed(2)})_`);
+    lines.push(`🇻🇪 *TOTAL Bs.: Bs. ${(sale.total * effectiveRate).toFixed(2)}* _(${rateTag}: ${effectiveRate.toFixed(2)})_`);
 
     const methodLabel = PAYMENT_LABELS[sale.paymentMethod] || sale.paymentMethod || 'Contado';
     lines.push(`💳 *Método:* ${methodLabel}`);
@@ -87,7 +89,7 @@ export function buildWhatsAppReceiptText(
     if (sale.paymentMethod === 'FIADO' && sale.status !== 'PAGADO') {
         const paid = sale.paidAmount || 0;
         const pending = Math.max(0, sale.total - paid);
-        lines.push(`📒 *Saldo Pendiente:* $${pending.toFixed(2)} (Bs. ${(pending * exchangeRate).toFixed(2)})`);
+        lines.push(`📒 *Saldo Pendiente:* $${pending.toFixed(2)} (Bs. ${(pending * effectiveRate).toFixed(2)})`);
     }
 
     lines.push(`━━━━━━━━━━━━━━━━━━━━`);

@@ -57,6 +57,8 @@ export type SaleDocType = {
     changeAmount?: number;       // Change given back to the customer (always in USD base)
     changeBs?: number;           // Change equivalent in Bs. (for cross-currency change)
     changeMethod?: string;       // 'DIVISA' | 'EFECTIVO_BS' | 'PAGO_MOVIL' — how was the change delivered
+    exchangeRate?: number;       // Rate used at checkout (BCV $, BCV € or USDT Binance)
+    rateLabel?: string;          // Human label e.g. 'Dólar BCV' | 'Euro BCV' | 'USDT Binance'
     payments?: ArrayPayment[];   // Array of mixed partial payments
 
     // ── Credit (Fiado) fields ────────────────────────────────────

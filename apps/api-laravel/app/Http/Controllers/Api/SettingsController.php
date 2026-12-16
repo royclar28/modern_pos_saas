@@ -62,9 +62,12 @@ class SettingsController extends Controller
             $settings['catalog_enabled'] = (bool) $store->catalog_enabled;
         }
 
-        // Append live BCV exchange rate
-        $bcvRateData = $this->bcv->getRate();
-        $settings['exchange_rate'] = (string) ($bcvRateData['rate'] ?? 36.5);
+        // Append live exchange rates (BCV USD, BCV EUR, Binance USDT)
+        $rates = $this->bcv->getAllRates();
+        $settings['exchange_rate'] = (string) ($rates['usd'] ?? 36.5);
+        $settings['exchange_rate_eur'] = (string) ($rates['eur'] ?? $rates['usd'] ?? 36.5);
+        $settings['exchange_rate_usdt'] = (string) ($rates['usdt'] ?? $rates['usd'] ?? 36.5);
+        $settings['exchange_rates_updated_at'] = $rates['updated_at'] ?? null;
 
         return response()->json($settings);
     }
@@ -137,24 +140,29 @@ class SettingsController extends Controller
     public function getBcvRate(Request $request)
     {
         // Si es POST (sync forzado), refrescar ignorando caché
-        $rateData = $request->isMethod('POST')
-            ? $this->bcv->refresh()
-            : $this->bcv->getRate();
+        $rates = $request->isMethod('POST')
+            ? $this->bcv->refreshAll()
+            : $this->bcv->getAllRates();
 
-        if (isset($rateData['error'])) {
+        if (!empty($rates['error']) && empty($rates['usd'])) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Error al obtener tasa BCV: ' . $rateData['error'],
+                'message' => 'Error al obtener tasa BCV: ' . $rates['error'],
                 'rate' => $this->bcv->fallbackRate(),
+                'eur_rate' => $this->bcv->fallbackRate(),
+                'usdt_rate' => $this->bcv->fallbackRate(),
                 'source' => 'Fallback Local'
             ], 500);
         }
 
         return response()->json([
             'status'     => 'ok',
-            'rate'       => $rateData['rate'],
-            'updated_at' => $rateData['updated_at'],
-            'source'     => $rateData['source']
+            'rate'       => $rates['usd'],
+            'eur_rate'   => $rates['eur'],
+            'usdt_rate'  => $rates['usdt'],
+            'updated_at' => $rates['updated_at'],
+            'source'     => $rates['sources']['usd'] ?? 'BCV (Oficial)',
+            'sources'    => $rates['sources'] ?? [],
         ]);
     }
 }

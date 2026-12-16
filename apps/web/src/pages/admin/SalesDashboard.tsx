@@ -163,8 +163,11 @@ export const SalesDashboard = () => {
     const arqueo = useMemo(() => {
         let divisaTotal = 0;
         let bsTotal = 0;
+        let bsTotalBs = 0;
         let pagoMovilTotal = 0;
+        let pagoMovilTotalBs = 0;
         let puntoTotal = 0;
+        let puntoTotalBs = 0;
         let fiadoTotal = 0;
         let mixtoTotal = 0;
         let legacyTotal = 0;
@@ -179,6 +182,7 @@ export const SalesDashboard = () => {
 
         allSales.forEach(s => {
             if (s.status === 'ANULADO') return;
+            const saleRate = s.exchangeRate || exchangeRate;
 
             // Si la venta tiene pagos explícitos (soporte para ventas fraccionadas / mixtas)
             if (s.payments && s.payments.length > 0) {
@@ -188,17 +192,21 @@ export const SalesDashboard = () => {
                 }
                 s.payments.forEach(p => {
                     const amt = p.amountUsd || 0;
+                    const amtBs = p.amountBs ?? (amt * saleRate);
                     if (p.method === 'DIVISA') {
                         divisaTotal += amt;
                         if (s.payments!.length === 1) divisaCount++;
                     } else if (p.method === 'EFECTIVO_BS') {
                         bsTotal += amt;
+                        bsTotalBs += amtBs;
                         if (s.payments!.length === 1) bsCount++;
                     } else if (p.method === 'PAGO_MOVIL') {
                         pagoMovilTotal += amt;
+                        pagoMovilTotalBs += amtBs;
                         if (s.payments!.length === 1) pagoMovilCount++;
                     } else if (p.method === 'PUNTO') {
                         puntoTotal += amt;
+                        puntoTotalBs += amtBs;
                         if (s.payments!.length === 1) puntoCount++;
                     } else if (p.method === 'FIADO') {
                         fiadoTotal += amt;
@@ -215,12 +223,15 @@ export const SalesDashboard = () => {
                     divisaCount++;
                 } else if (m === 'EFECTIVO_BS') {
                     bsTotal += total;
+                    bsTotalBs += total * saleRate;
                     bsCount++;
                 } else if (m === 'PAGO_MOVIL') {
                     pagoMovilTotal += total;
+                    pagoMovilTotalBs += total * saleRate;
                     pagoMovilCount++;
                 } else if (m === 'PUNTO') {
                     puntoTotal += total;
+                    puntoTotalBs += total * saleRate;
                     puntoCount++;
                 } else if (m === 'FIADO') {
                     fiadoTotal += total;
@@ -238,6 +249,7 @@ export const SalesDashboard = () => {
         });
 
         const digitalTotal = pagoMovilTotal + puntoTotal;
+        const digitalTotalBs = pagoMovilTotalBs + puntoTotalBs;
         const grandTotal = divisaTotal + bsTotal + digitalTotal + fiadoTotal + legacyTotal;
 
         const ticketCount = allSales.length;
@@ -246,19 +258,19 @@ export const SalesDashboard = () => {
 
         return {
             divisaTotal, divisaCount,
-            bsTotal, bsCount,
-            pagoMovilTotal, pagoMovilCount,
-            puntoTotal, puntoCount,
+            bsTotal, bsTotalBs, bsCount,
+            pagoMovilTotal, pagoMovilTotalBs, pagoMovilCount,
+            puntoTotal, puntoTotalBs, puntoCount,
             fiadoTotal, fiadoCount,
             mixtoTotal, mixtoCount,
-            digitalTotal, digitalCount: pagoMovilCount + puntoCount,
+            digitalTotal, digitalTotalBs, digitalCount: pagoMovilCount + puntoCount,
             grandTotal,
             ticketCount,
             totalTax,
             avgTicket,
             legacyTotal, legacyCount,
         };
-    }, [allSales]);
+    }, [allSales, exchangeRate]);
 
     const isToday = selectedDate === todayStr();
     const { currencySymbol, company } = useSettingsContext();
@@ -378,7 +390,7 @@ export const SalesDashboard = () => {
                             icon="🇻🇪"
                             label="Gaveta Bolívares"
                             valueUsd={isLoading ? '—' : fmt(arqueo.bsTotal)}
-                            valueBs={isLoading ? undefined : fmtBs(arqueo.bsTotal * exchangeRate)}
+                            valueBs={isLoading ? undefined : fmtBs(arqueo.bsTotalBs)}
                             ticketCount={isLoading ? undefined : arqueo.bsCount}
                             accent="bg-gradient-to-br from-amber-500 to-orange-700"
                         />
@@ -386,7 +398,7 @@ export const SalesDashboard = () => {
                             icon="🏦"
                             label="Bancos (Digital)"
                             valueUsd={isLoading ? '—' : fmt(arqueo.digitalTotal)}
-                            valueBs={isLoading ? undefined : fmtBs(arqueo.digitalTotal * exchangeRate)}
+                            valueBs={isLoading ? undefined : fmtBs(arqueo.digitalTotalBs)}
                             sub={isLoading ? undefined
                                 : `📱 P. Móvil: ${fmt(arqueo.pagoMovilTotal)} (${arqueo.pagoMovilCount}) · 💳 Punto: ${fmt(arqueo.puntoTotal)} (${arqueo.puntoCount})`
                             }

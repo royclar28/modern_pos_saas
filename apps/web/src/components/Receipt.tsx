@@ -4,6 +4,7 @@ import { useSettingsContext } from '../contexts/SettingsProvider';
 
 export const Receipt = ({ sale }: { sale: SaleDocType }) => {
     const { company, exchangeRate } = useSettingsContext();
+    const effectiveRate = sale.exchangeRate || exchangeRate;
     const dateStr = new Date(sale.saleTime).toLocaleString('es-ES', {
         day: '2-digit', month: '2-digit', year: 'numeric',
         hour: '2-digit', minute: '2-digit'
@@ -71,10 +72,10 @@ export const Receipt = ({ sale }: { sale: SaleDocType }) => {
                     <span>TOTAL USD:</span>
                     <span>${sale.total.toFixed(2)}</span>
                 </div>
-                {exchangeRate > 0 && (
+                {effectiveRate > 0 && (
                     <div className="flex justify-between font-bold text-xs mt-1">
-                        <span>TOTAL Bs.:</span>
-                        <span>Bs. {(sale.total * exchangeRate).toFixed(2)}</span>
+                        <span>TOTAL Bs.{sale.rateLabel ? ` (${sale.rateLabel})` : ''}:</span>
+                        <span>Bs. {(sale.total * effectiveRate).toFixed(2)}</span>
                     </div>
                 )}
             </div>
