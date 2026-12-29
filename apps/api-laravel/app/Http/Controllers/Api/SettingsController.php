@@ -97,6 +97,7 @@ class SettingsController extends Controller
         ]);
 
         $tenantId = Auth::user()->tenant_id;
+        $previousBusinessType = Store::where('id', $tenantId)->value('business_type');
 
         foreach ($allowed as $key) {
             if ($request->has($key)) {
@@ -129,6 +130,15 @@ class SettingsController extends Controller
         }
         if (!empty($storeUpdates)) {
             Store::where('id', $tenantId)->update($storeUpdates);
+        }
+
+        // Si cambió el rubro, reemplazar categorías vacías (sin productos) por las del nuevo rubro
+        if ($request->has('business_type') && strtoupper((string) $request->input('business_type')) !== strtoupper((string) $previousBusinessType)) {
+            CategoryController::syncCategoriesForBusinessType(
+                $tenantId,
+                strtoupper((string) $request->input('business_type')),
+                replaceEmpty: true
+            );
         }
 
         return response()->json(['status' => 'ok', 'message' => 'Configuración guardada correctamente.']);

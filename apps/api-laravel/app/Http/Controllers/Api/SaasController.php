@@ -50,7 +50,7 @@ class SaasController extends Controller
     {
         $request->validate([
             'name'         => 'required|string|max:255',
-            'businessType' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(Store::BUSINESS_TYPES))],
+            'businessType' => ['nullable', 'string', \Illuminate\Validation\Rule::in(Store::BUSINESS_TYPES)],
             'ownerEmail'   => ['required', 'email', \Illuminate\Validation\Rule::unique('users', 'email')->whereNull('deleted_at')],
             'ownerPhone'   => 'nullable|string|max:30',
             'ownerName'    => 'nullable|string|max:255',
@@ -58,14 +58,16 @@ class SaasController extends Controller
             'rif'          => 'nullable|string|max:20',
         ]);
 
+        $businessType = strtoupper((string) $request->input('businessType', 'MINIMARKET'));
+
         $result = $this->tenants->createTenant([
-            'name'         => $request->input('name'),
-            'businessType' => $request->input('businessType', 'MINIMARKET'),
-            'ownerEmail'   => $request->input('ownerEmail'),
-            'ownerPhone'   => $request->input('ownerPhone'),
-            'ownerName'    => $request->input('ownerName'),
-            'plan'         => $request->input('plan', 'STANDARD'),
-            'rif'          => $request->input('rif'),
+            'name'          => $request->input('name'),
+            'business_type' => $businessType,
+            'ownerEmail'    => $request->input('ownerEmail'),
+            'ownerPhone'    => $request->input('ownerPhone'),
+            'ownerName'     => $request->input('ownerName'),
+            'plan'          => $request->input('plan', 'STANDARD'),
+            'rif'           => $request->input('rif'),
         ], sendWelcomeEmail: true);
 
         return response()->json([
@@ -81,7 +83,7 @@ class SaasController extends Controller
         $store = Store::findOrFail($id);
         $request->validate([
             'name'         => 'required|string|max:255',
-            'businessType' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(Store::BUSINESS_TYPES))],
+            'businessType' => ['nullable', 'string', \Illuminate\Validation\Rule::in(Store::BUSINESS_TYPES)],
             'ownerEmail'   => ['required', 'email'],
             'rif'          => 'nullable|string|max:20',
         ]);
@@ -93,7 +95,7 @@ class SaasController extends Controller
         ];
 
         if ($request->filled('businessType')) {
-            $updateData['business_type'] = $request->input('businessType');
+            $updateData['business_type'] = strtoupper((string) $request->input('businessType'));
         }
 
         $store->update($updateData);

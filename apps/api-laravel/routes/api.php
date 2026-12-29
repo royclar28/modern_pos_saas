@@ -126,6 +126,11 @@ Route::middleware(['auth:sanctum', 'trial', 'touch.session'])->group(function ()
 
     // ── Rutas para ADMIN y MANAGER ──────────────────────────────
     Route::middleware('role:ADMIN,MANAGER')->group(function () {
+        // Categorías personalizadas y presets por rubro
+        Route::post('/categories', [\App\Http\Controllers\Api\CategoryController::class, 'store']);
+        Route::delete('/categories/{id}', [\App\Http\Controllers\Api\CategoryController::class, 'destroy']);
+        Route::post('/categories/preset', [\App\Http\Controllers\Api\CategoryController::class, 'applyPreset']);
+
         // Inventario
         Route::post('/inventory/scan-invoice', [InventoryController::class, 'scanInvoice']);
 

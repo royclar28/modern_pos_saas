@@ -417,8 +417,8 @@ class SyncEventProcessor
             'id'                   => $p['id'],
             'tenant_id'            => $event['tenant_id'],
             'name'                 => $p['name'],
-            'category_id'          => $p['category_id'] ?? null,
-            'brand_id'             => $p['brand_id'] ?? null,
+            'category_id'          => !empty($p['category_id']) ? $p['category_id'] : null,
+            'brand_id'             => !empty($p['brand_id']) ? $p['brand_id'] : null,
             'item_number'          => $p['itemNumber'] ?? null,
             'description'          => $p['description'] ?? null,
             'cost_price'           => $p['costPrice'] ?? 0,
@@ -442,8 +442,8 @@ class SyncEventProcessor
         // Construir array de campos a actualizar
         $fields = array_filter([
             'name'                 => $p['name'] ?? null,
-            'category_id'          => $p['category_id'] ?? null,
-            'brand_id'             => $p['brand_id'] ?? null,
+            'category_id'          => !empty($p['category_id']) ? $p['category_id'] : null,
+            'brand_id'             => !empty($p['brand_id']) ? $p['brand_id'] : null,
             'item_number'          => $p['itemNumber'] ?? null,
             'description'          => $p['description'] ?? null,
             'cost_price'           => $p['costPrice'] ?? null,
@@ -456,6 +456,13 @@ class SyncEventProcessor
             'sell_by'              => $p['sellBy'] ?? null,     // ← NUEVO
             'unit_label'           => $p['unitLabel'] ?? null,
         ], fn ($v) => $v !== null);
+
+        if (array_key_exists('category_id', $p) && empty($p['category_id'])) {
+            $fields['category_id'] = null;
+        }
+        if (array_key_exists('brand_id', $p) && empty($p['brand_id'])) {
+            $fields['brand_id'] = null;
+        }
 
         // min_stock_alert puede ser null intencionalmente (borrar alerta),
         // por eso no va dentro del array_filter

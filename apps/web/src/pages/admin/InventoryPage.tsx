@@ -29,7 +29,7 @@ const parseNumberVal = (val: unknown) => {
 const itemSchema = z.object({
     id: z.string().optional(),
     name: z.string().min(2, "El nombre es obligatorio"),
-    category_id: z.string().min(1, "La categoría es obligatoria"),
+    category_id: z.string().optional(),
     brand_id: z.string().optional(),
     itemNumber: z.string().optional(),
     description: z.string().optional(),
@@ -72,17 +72,21 @@ const ItemModal = ({
     item,
     categories,
     brands,
+    onCategoryCreated,
+    onCategoryDeleted,
     onClose,
     onSave
 }: {
     item?: ItemDocType | null;
     categories: any[];
     brands: any[];
+    onCategoryCreated: (cat: any) => void;
+    onCategoryDeleted: (catId: string) => void;
     onClose: () => void;
     onSave: (data: ItemFormData) => Promise<void>;
 }) => {
     const isEdit = !!item;
-    const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<ItemFormData>({
+    const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm<ItemFormData>({
         resolver: zodResolver(itemSchema),
         defaultValues: item ? {
             id: item.id,
@@ -98,6 +102,7 @@ const ItemModal = ({
             sellBy: item.sellBy || 'unit',     // ← NUEVO
             unitLabel: item?.unitLabel || 'und',
         } : {
+            category_id: '',
             costPrice: 0,
             unitPrice: 0,
             reorderLevel: 0,
@@ -107,6 +112,46 @@ const ItemModal = ({
         }
     });
     const watchSellBy = watch('sellBy');        // ← NUEVO
+    const watchCategoryId = watch('category_id');
+
+    const [showNewCat, setShowNewCat] = useState(false);
+    const [newCatName, setNewCatName] = useState('');
+    const [isSavingCat, setIsSavingCat] = useState(false);
+
+    const handleCreateCategory = async () => {
+        const clean = newCatName.trim();
+        if (!clean || isSavingCat) return;
+        setIsSavingCat(true);
+        try {
+            const created = await api.post('/categories', { name: clean });
+            onCategoryCreated(created);
+            setValue('category_id', created.id, { shouldValidate: true });
+            setNewCatName('');
+            setShowNewCat(false);
+            toast.success(`Categoría "${created.name}" lista`);
+        } catch (err) {
+            console.error('Error creating category:', err);
+            toast.error('No se pudo crear la categoría');
+        } finally {
+            setIsSavingCat(false);
+        }
+    };
+
+    const handleDeleteSelectedCategory = async () => {
+        if (!watchCategoryId) return;
+        const cat = categories.find(c => c.id == watchCategoryId);
+        if (!cat) return;
+        if (!window.confirm(`¿Eliminar la categoría "${cat.name}"? Los productos no se borrarán.`)) return;
+        try {
+            await api.delete(`/categories/${cat.id}`);
+            onCategoryDeleted(cat.id);
+            setValue('category_id', '');
+            toast.success(`Categoría "${cat.name}" eliminada`);
+        } catch (err) {
+            console.error('Error deleting category:', err);
+            toast.error('No se pudo eliminar la categoría');
+        }
+    };
 
     const inputCls = "w-full px-3 py-2 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-violet-400 focus:outline-none";
 
@@ -129,13 +174,61 @@ const ItemModal = ({
                                 {errors.name && <p className="text-xs text-red-500">{errors.name.message}</p>}
                             </div>
                             <div className="space-y-1">
-                                <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Categoría *</label>
-                                <select {...register('category_id')} className={inputCls}>
-                                    <option value="">Seleccione una categoría</option>
-                                    {categories.map(c => (
-                                        <option key={c.id} value={c.id}>{c.name}</option>
-                                    ))}
-                                </select>
+                                <div className="flex items-center justify-between">
+                                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Categoría</label>
+                                    <div className="flex items-center gap-2">
+                                        {watchCategoryId && (
+                                            <button
+                                                type="button"
+                                                onClick={handleDeleteSelectedCategory}
+                                                className="text-[11px] font-bold text-red-500 hover:text-red-600"
+                                                title="Eliminar categoría seleccionada"
+                                            >
+                                                Eliminar
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowNewCat(v => !v)}
+                                            className="text-[11px] font-bold text-violet-600 dark:text-violet-400 hover:underline"
+                                        >
+                                            {showNewCat ? 'Cancelar' : '+ Nueva categoría'}
+                                        </button>
+                                    </div>
+                                </div>
+                                {showNewCat ? (
+                                    <div className="flex gap-1.5">
+                                        <input
+                                            type="text"
+                                            value={newCatName}
+                                            onChange={e => setNewCatName(e.target.value)}
+                                            onKeyDown={e => {
+                                                if (e.key === 'Enter') {
+                                                    e.preventDefault();
+                                                    handleCreateCategory();
+                                                }
+                                            }}
+                                            placeholder="Ej. Servicios, Repuestos, Tortas..."
+                                            className={inputCls}
+                                            autoFocus
+                                        />
+                                        <button
+                                            type="button"
+                                            disabled={isSavingCat || !newCatName.trim()}
+                                            onClick={handleCreateCategory}
+                                            className="px-3 py-2 bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg shrink-0"
+                                        >
+                                            {isSavingCat ? '...' : 'Crear'}
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <select {...register('category_id')} className={inputCls}>
+                                        <option value="">Sin categoría</option>
+                                        {categories.map(c => (
+                                            <option key={c.id} value={c.id}>{c.name}</option>
+                                        ))}
+                                    </select>
+                                )}
                                 {errors.category_id && <p className="text-xs text-red-500">{errors.category_id.message}</p>}
                             </div>
                             <div className="space-y-1">
@@ -609,8 +702,8 @@ export const InventoryPage = () => {
                     id,
                     storeId: tenantId,
                     name: data.name,
-                    category_id: data.category_id,
-                    brand_id: data.brand_id,
+                    category_id: data.category_id || undefined,
+                    brand_id: data.brand_id || undefined,
                     itemNumber: data.itemNumber,
                     description: data.description,
                     costPrice: data.costPrice,
@@ -649,8 +742,8 @@ export const InventoryPage = () => {
                 const updatedItem: ItemDocType = {
                     ...modalItem,
                     name: data.name,
-                    category_id: data.category_id,
-                    brand_id: data.brand_id,
+                    category_id: data.category_id || undefined,
+                    brand_id: data.brand_id || undefined,
                     itemNumber: data.itemNumber,
                     description: data.description,
                     costPrice: data.costPrice,
@@ -918,6 +1011,20 @@ export const InventoryPage = () => {
                     item={modalItem === 'NEW' ? null : modalItem}
                     categories={categories}
                     brands={brands}
+                    onCategoryCreated={(cat) => {
+                        setCategories(prev => {
+                            const next = prev.some(c => c.id == cat.id) ? prev : [...prev, cat];
+                            localStorage.setItem('pos_categories_cache', JSON.stringify(next));
+                            return next;
+                        });
+                    }}
+                    onCategoryDeleted={(catId) => {
+                        setCategories(prev => {
+                            const next = prev.filter(c => c.id != catId);
+                            localStorage.setItem('pos_categories_cache', JSON.stringify(next));
+                            return next;
+                        });
+                    }}
                     onClose={() => setModalItem(null)}
                     onSave={handleSave}
                 />

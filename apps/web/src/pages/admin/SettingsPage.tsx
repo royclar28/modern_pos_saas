@@ -132,6 +132,13 @@ export const SettingsPage = () => {
             setCompany(globalForm.company);
             setPrimaryColor(globalForm.primaryColor || '#7C3AED');
             localStorage.setItem('pos_store_name', globalForm.company);
+            try {
+                const catRes = await fetch(`${apiUrl}/categories`, { headers: { Authorization: `Bearer ${token()}`, Accept: 'application/json' } });
+                if (catRes.ok) {
+                    const cats = await catRes.json();
+                    if (Array.isArray(cats)) localStorage.setItem('pos_categories_cache', JSON.stringify(cats));
+                }
+            } catch { /* ignore */ }
             await refetch();
             showToast('Ajustes globales guardados', 'success');
         } catch (err) {
