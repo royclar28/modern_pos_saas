@@ -42,7 +42,7 @@ class BusinessTypePresetTest extends TestCase
             'last_name'  => 'Perez',
             'username'   => 'pet_admin',
             'email'      => 'petshop@test.com',
-            'password'   => Hash::make('Secret123!'),
+            'password'   => Hash::make(Str::random(16)),
             'role'       => 'ADMIN',
         ]);
 

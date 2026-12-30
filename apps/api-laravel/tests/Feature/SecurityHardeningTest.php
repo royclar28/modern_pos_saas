@@ -25,10 +25,13 @@ class SecurityHardeningTest extends TestCase
     private User $adminA;
     private User $adminB;
     private User $superAdmin;
+    private string $testPassword;
 
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->testPassword = 'pw-' . Str::random(16);
 
         $this->storeA = Store::create([
             'id'        => Str::uuid()->toString(),
@@ -51,7 +54,7 @@ class SecurityHardeningTest extends TestCase
             'last_name'  => 'Alpha',
             'username'   => 'admin_alpha',
             'email'      => 'alpha@test.com',
-            'password'   => Hash::make('Secret123!'),
+            'password'   => Hash::make($this->testPassword),
             'role'       => 'ADMIN',
         ]);
 
@@ -62,7 +65,7 @@ class SecurityHardeningTest extends TestCase
             'last_name'  => 'Beta',
             'username'   => 'admin_beta',
             'email'      => 'beta@test.com',
-            'password'   => Hash::make('Secret123!'),
+            'password'   => Hash::make($this->testPassword),
             'role'       => 'ADMIN',
         ]);
 
@@ -73,7 +76,7 @@ class SecurityHardeningTest extends TestCase
             'last_name'  => 'Admin',
             'username'   => 'superadmin',
             'email'      => 'super@test.com',
-            'password'   => Hash::make('Secret123!'),
+            'password'   => Hash::make($this->testPassword),
             'role'       => 'SUPER_ADMIN',
         ]);
     }
@@ -115,7 +118,7 @@ class SecurityHardeningTest extends TestCase
 
         $loginResponse = $this->postJson('/api/login', [
             'username' => 'admin_alpha',
-            'password' => 'Secret123!',
+            'password' => $this->testPassword,
         ]);
         $loginResponse->assertStatus(403)
             ->assertJsonPath('code', 'STORE_SUSPENDED');
@@ -135,14 +138,14 @@ class SecurityHardeningTest extends TestCase
 
         $resA = $this->withHeaders($headers)->postJson('/api/login', [
             'username' => 'admin_alpha',
-            'password' => 'Secret123!',
+            'password' => $this->testPassword,
         ]);
         $resA->assertStatus(200);
         $tokenA = $resA->json('token');
 
         $resB = $this->withHeaders($headers)->postJson('/api/login', [
             'username' => 'admin_beta',
-            'password' => 'Secret123!',
+            'password' => $this->testPassword,
         ]);
         $resB->assertStatus(200);
 
