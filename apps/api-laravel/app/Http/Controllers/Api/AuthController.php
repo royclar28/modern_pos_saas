@@ -36,8 +36,17 @@ class AuthController extends Controller
             ], 401);
         }
 
+        $store = $user->store;
+        if ($store && !$store->is_active && $user->role !== 'SUPER_ADMIN') {
+            return response()->json([
+                'status'  => 'error',
+                'code'    => 'STORE_SUSPENDED',
+                'message' => 'Esta tienda se encuentra suspendida. Contacta al soporte.',
+            ], 403);
+        }
+
         try {
-            $fingerprint = $this->sessions->authorizeDevice($user->store, $request, $user);
+            $fingerprint = $this->sessions->authorizeDevice($store, $request, $user);
         } catch (\RuntimeException $e) {
             return response()->json([
                 'status'  => 'error',

@@ -60,6 +60,13 @@ class CheckTrialStatus
         // Cargar el store del usuario
         $store = $user->store;
 
+        if ($store && !$store->is_active) {
+            return response()->json([
+                'error'   => 'STORE_SUSPENDED',
+                'message' => 'Tu tienda ha sido suspendida temporalmente. Contacta al soporte.',
+            ], 403);
+        }
+
         // Sin store o sin trial configurado → plan pagado/activo → libre
         if (!$store || $store->trial_ends_at === null) {
             return $next($request);

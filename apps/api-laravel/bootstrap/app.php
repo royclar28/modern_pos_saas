@@ -27,18 +27,32 @@ return Application::configure(basePath: dirname(__DIR__))
         // ── Respuesta de error consistente ─────────────────────
         $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
             if ($request->is('api/*')) {
+                // Dejar que Laravel maneje validación (422) y auth (401) con su formato estándar
+                if ($e instanceof \Illuminate\Validation\ValidationException ||
+                    $e instanceof \Illuminate\Auth\AuthenticationException) {
+                    return null;
+                }
+
                 $status = method_exists($e, 'getStatusCode')
                     ? $e->getStatusCode()
                     : ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
                         ? $e->getStatusCode()
                         : 500);
 
-                return response()->json([
+                $isDebug = (bool) config('app.debug', false);
+                $payload = [
                     'status'  => 'error',
-                    'message' => $e->getMessage(),
-                    'trace'   => $e->getTraceAsString(),
+                    'message' => ($status >= 500 && !$isDebug)
+                        ? 'Error interno del servidor.'
+                        : $e->getMessage(),
                     'code'    => $status,
-                ], $status);
+                ];
+
+                if ($isDebug) {
+                    $payload['trace'] = $e->getTraceAsString();
+                }
+
+                return response()->json($payload, $status);
             }
         });
     })->create();

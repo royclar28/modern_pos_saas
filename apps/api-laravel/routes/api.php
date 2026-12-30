@@ -18,22 +18,12 @@ Route::get('/login', function () {
 })->name('login');
 
 // Sorteos Públicos
-Route::get('/raffles/public/{id}', [\App\Http\Controllers\Api\PublicRaffleController::class, 'show']);
+Route::get('/raffles/public/{id}', [\App\Http\Controllers\Api\PublicRaffleController::class, 'show'])
+    ->middleware('throttle:60,1');
 
 // Catálogo Público
-Route::get('/catalog/{tenantId}', [\App\Http\Controllers\Api\CatalogController::class, 'show']);
-
-Route::get('/migrate-debug', function () {
-    try {
-        \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
-        return response(\Illuminate\Support\Facades\Artisan::output(), 200)
-            ->header('Content-Type', 'text/plain');
-    } catch (\Throwable $e) {
-        $error = \Illuminate\Support\Facades\Artisan::output() . "\nERROR: " . $e->getMessage() . "\n" . $e->getTraceAsString();
-        return response($error, 500)
-            ->header('Content-Type', 'text/plain');
-    }
-});
+Route::get('/catalog/{tenantId}', [\App\Http\Controllers\Api\CatalogController::class, 'show'])
+    ->middleware('throttle:60,1');
 
 // Registro de nuevos tenants (prueba gratuita de 30 días)
 Route::post('/register', [TenantRegistrationController::class, 'register'])->middleware('throttle:3,1');
@@ -41,9 +31,11 @@ Route::post('/register', [TenantRegistrationController::class, 'register'])->mid
 Route::post('/forgot-password', [\App\Http\Controllers\Api\PasswordResetController::class, 'forgotPassword'])
     ->middleware('throttle:5,1')
     ->name('password.email');
-Route::post('/reset-password', [\App\Http\Controllers\Api\PasswordResetController::class, 'resetPassword'])->name('password.store');
+Route::post('/reset-password', [\App\Http\Controllers\Api\PasswordResetController::class, 'resetPassword'])
+    ->middleware('throttle:5,1')
+    ->name('password.store');
 
-Route::get('/settings/bcv', [SettingsController::class, 'getBcvRate']);
+Route::get('/settings/bcv', [SettingsController::class, 'getBcvRate'])->middleware('throttle:60,1');
 
 // ── Health Check ──────────────────────────────────────────────
 Route::get('/health', function () {
@@ -161,17 +153,17 @@ Route::middleware(['auth:sanctum', 'trial', 'touch.session'])->group(function ()
         Route::get('/fiscal/document-types', [FiscalResolutionController::class, 'getDocumentTypes']);
         Route::get('/fiscal/resolutions', [FiscalResolutionController::class, 'index']);
         Route::post('/fiscal/resolutions', [FiscalResolutionController::class, 'store']);
+    });
 
-        // SaaS routes (gestión de tiendas)
+    // ── Rutas EXCLUSIVAS para SUPER_ADMIN (Master Dashboard) ──────
+    Route::middleware('role:SUPER_ADMIN')->group(function () {
+        // SaaS routes (gestión global de tiendas)
         Route::get('/saas/stores', [\App\Http\Controllers\Api\SaasController::class, 'index']);
         Route::post('/saas/stores', [\App\Http\Controllers\Api\SaasController::class, 'createStore']);
         Route::put('/saas/stores/{id}', [\App\Http\Controllers\Api\SaasController::class, 'updateStore']);
         Route::delete('/saas/stores/{id}', [\App\Http\Controllers\Api\SaasController::class, 'deleteStore']);
         Route::patch('/saas/stores/{id}/status', [\App\Http\Controllers\Api\SaasController::class, 'toggleStatus']);
-    });
 
-    // ── Rutas EXCLUSIVAS para SUPER_ADMIN (Master Dashboard) ──────
-    Route::middleware('role:SUPER_ADMIN')->group(function () {
         Route::get('/saas/metrics', [SaasMetricsController::class, 'metrics']);
 
         // ── Gestión de Sesiones / Dispositivos ──────────

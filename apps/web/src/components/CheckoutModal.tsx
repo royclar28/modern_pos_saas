@@ -5,8 +5,9 @@ import { getOutboxDB } from '../db/outbox';
 import { enqueueSyncEvent, generateId } from '../db/enqueueSyncEvent';
 import { SyncEntityType, SyncAction } from '../db/outbox.types';
 import { useAuth } from '../contexts/AuthProvider';
+import { CheckoutRateType, computePaymentSummary, resolveCheckoutRate } from '../lib/checkoutMath';
 
-export type CheckoutRateType = 'USD' | 'EUR' | 'USDT';
+export type { CheckoutRateType };
 
 export interface PaymentData {
     paymentMethod: PaymentMethod | 'MIXTO';
@@ -215,22 +216,27 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
     const eurRate = exchangeRateEur && exchangeRateEur > 0 ? exchangeRateEur : exchangeRate;
     const usdtRate = exchangeRateUsdt && exchangeRateUsdt > 0 ? exchangeRateUsdt : exchangeRate;
-    const activeRate = rateType === 'EUR' ? eurRate : rateType === 'USDT' ? usdtRate : exchangeRate;
-    const activeRateLabel = rateType === 'EUR' ? 'Euro BCV' : rateType === 'USDT' ? 'USDT Binance' : 'Dólar BCV';
+    const { rate: activeRate, label: activeRateLabel } = resolveCheckoutRate(
+        rateType,
+        exchangeRate,
+        exchangeRateEur,
+        exchangeRateUsdt,
+    );
 
     const isSplitPayment = payments.length > 0;
-    const totalBs = total * activeRate;
-    const totalPaidUsd = payments.reduce((acc, p) => acc + p.amountUsd, 0);
-    const totalPaidBs = totalPaidUsd * activeRate;
-
-    const remainingUsd = Math.max(0, total - totalPaidUsd);
-    const remainingBs = remainingUsd * activeRate;
-
-    const changeUsd = Math.max(0, totalPaidUsd - total);
-    const changeBsCalc = Math.max(0, changeUsd * activeRate);
+    const {
+        totalBs,
+        totalPaidUsd,
+        totalPaidBs,
+        remainingUsd,
+        remainingBs,
+        changeUsd,
+        changeBs: changeBsCalc,
+        isCovered,
+    } = computePaymentSummary(total, payments, activeRate);
 
     const handleSelectRateType = (nextType: CheckoutRateType) => {
-        const nextRate = nextType === 'EUR' ? eurRate : nextType === 'USDT' ? usdtRate : exchangeRate;
+        const { rate: nextRate } = resolveCheckoutRate(nextType, exchangeRate, exchangeRateEur, exchangeRateUsdt);
         const parsedInput = parseFloat(amountReceived);
         const isBsMethod = paymentMethod === 'EFECTIVO_BS' || paymentMethod === 'PAGO_MOVIL' || paymentMethod === 'PUNTO';
 
@@ -244,7 +250,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     const isFiado = paymentMethod === 'FIADO';
     
     // Check if total is covered
-    const isReadyToProcess = isFiado ? (selectedCustomer !== null) : (totalPaidUsd >= (total - 0.01));
+    const isReadyToProcess = isFiado ? (selectedCustomer !== null) : isCovered;
 
     const addPayment = (method: PaymentMethod, amtUsd: number, ref?: string) => {
         if (amtUsd <= 0) return;

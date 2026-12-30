@@ -85,6 +85,10 @@ return new class extends Migration
 
     private function foreignExists(string $table, string $foreignKey): bool
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return false;
+        }
+
         return DB::selectOne(
             "SELECT 1 FROM information_schema.table_constraints
              WHERE constraint_name = ? AND table_name = ?",

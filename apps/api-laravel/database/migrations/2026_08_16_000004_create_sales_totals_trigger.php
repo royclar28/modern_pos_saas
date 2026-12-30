@@ -7,6 +7,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         // Esta función recalcula el subtotal, luego le aplica el porcentaje de tax de la venta (tax_percent)
         // Y graba los campos calculados de la tabla sales para siempre estar 100% íntegros.
         $functionSql = <<<SQL
@@ -72,6 +76,10 @@ SQL;
 
     public function down(): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         DB::unprepared('DROP TRIGGER IF EXISTS trg_update_sales_totals ON sale_items;');
         DB::unprepared('DROP FUNCTION IF EXISTS update_sales_totals();');
     }

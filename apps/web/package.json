@@ -5,6 +5,7 @@
     "scripts": {
         "dev": "vite",
         "build": "vite build",
+        "test": "esbuild src/lib/checkoutMath.test.ts --bundle --platform=node --format=esm --outfile=/tmp/merx-web-tests.mjs && node --test /tmp/merx-web-tests.mjs",
         "tauri": "tauri"
     },
     "dependencies": {

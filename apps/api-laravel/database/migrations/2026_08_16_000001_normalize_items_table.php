@@ -45,7 +45,13 @@ return new class extends Migration
                 ->update(['category_id' => $catId]);
         }
 
-        // 3. Drop old category column and add foreign keys
+        // 3. Drop old category index/column (SQLite requires dropping dependent index first) and add foreign keys
+        if (DB::getDriverName() === 'sqlite') {
+            Schema::table('items', function (Blueprint $table) {
+                $table->dropIndex(['tenant_id', 'category']);
+            });
+        }
+
         Schema::table('items', function (Blueprint $table) {
             $table->dropColumn('category');
             $table->foreign('category_id')->references('id')->on('categories')->nullOnDelete();

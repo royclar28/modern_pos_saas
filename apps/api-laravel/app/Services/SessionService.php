@@ -64,11 +64,18 @@ class SessionService
         // Contar dispositivos ÚNICOS activos en este tenant
         $activeFingerprints = $this->countActiveDevices($store->id);
 
-        // ¿Ya existe una sesión activa con este fingerprint? (mismo dispositivo)
-        $existingSession = PersonalAccessToken::where('tokenable_type', 'App\Models\User')
+        // ¿Ya existe una sesión activa de ESTE usuario/tenant con este fingerprint? (mismo dispositivo)
+        $existingSessionQuery = PersonalAccessToken::where('tokenable_type', 'App\Models\User')
             ->where('device_fingerprint', $fingerprint)
-            ->where('last_activity_at', '>=', now()->subMinutes(self::ACTIVE_WINDOW_MINUTES))
-            ->first();
+            ->where('last_activity_at', '>=', now()->subMinutes(self::ACTIVE_WINDOW_MINUTES));
+
+        if ($user) {
+            $existingSessionQuery->where('tokenable_id', $user->id);
+        } else {
+            $existingSessionQuery->whereHas('tokenable', fn ($q) => $q->where('tenant_id', $store->id));
+        }
+
+        $existingSession = $existingSessionQuery->first();
 
         if ($existingSession) {
             // Mismo dispositivo — revocar la sesión anterior y permitir
