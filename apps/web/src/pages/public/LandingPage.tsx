@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthProvider';
 import {
     Zap, ShieldCheck, BarChart3, WifiOff, CheckCircle2, ArrowRight,
     Github, Twitter, Mail, Package, Printer, TrendingUp, ChevronLeft, ChevronRight,
-    Store, ShoppingCart, Gift, Settings2, Coffee
+    Store, ShoppingCart, Gift, Settings2, Coffee, PawPrint
 } from 'lucide-react';
 import { ThemeManager } from '../../components/themes/ThemeManager';
 import { GLOBAL_SEASONAL_THEME } from '../../config/theme';
@@ -227,6 +227,7 @@ export const LandingPage: React.FC = () => {
                                 { icon: <Printer size={18} className="text-pink-500" />, label: 'Licorerías', type: 'LICORERIA' },
                                 { icon: <Gift size={18} className="text-rose-500" />, label: 'Tiendas de Ropa', type: 'BOUTIQUE' },
                                 { icon: <Coffee size={18} className="text-orange-500" />, label: 'Cafeterías y Panaderías', type: 'CAFETERIA' },
+                                { icon: <PawPrint size={18} className="text-teal-500" />, label: 'Tiendas de Mascotas', type: 'MASCOTAS' },
                             ].map(({ icon, label, type }) => (
                                 <Link
                                     key={label}

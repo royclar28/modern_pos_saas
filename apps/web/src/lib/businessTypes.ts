@@ -9,6 +9,7 @@ export type BusinessTypeCode =
     | 'FARMACIA'
     | 'BOUTIQUE'
     | 'CAFETERIA'
+    | 'MASCOTAS'
     | 'OTRO';
 
 export interface DemoProductTemplate {
@@ -107,6 +108,19 @@ export const BUSINESS_TYPES_LIST: BusinessTypeInfo[] = [
             { name: 'Empanada de Queso / Carne', sku: 'CAF-003', costPrice: 0.55, unitPrice: 1.25, stock: 50, reorderLevel: 10, sellBy: 'unit', unitLabel: 'und' },
             { name: 'Pan Campesino Artesanal', sku: 'CAF-004', costPrice: 0.80, unitPrice: 1.75, stock: 35, reorderLevel: 8, sellBy: 'unit', unitLabel: 'und' },
             { name: 'Jugo Natural de Naranja 400ml', sku: 'CAF-005', costPrice: 0.75, unitPrice: 1.80, stock: 30, reorderLevel: 6, sellBy: 'unit', unitLabel: 'und' },
+        ],
+    },
+    {
+        code: 'MASCOTAS',
+        icon: '🐾',
+        label: 'Tienda de Mascotas / Pet Shop',
+        shortLabel: 'Mascotas',
+        demoProducts: [
+            { name: 'Perrarina Adultos 1Kg (Granel)', sku: 'PET-001', costPrice: 1.90, unitPrice: 2.80, stock: 40, reorderLevel: 10, sellBy: 'weight', unitLabel: 'Kg' },
+            { name: 'Gatarina / Alimento Gatos 1Kg', sku: 'PET-002', costPrice: 2.10, unitPrice: 3.10, stock: 25, reorderLevel: 6, sellBy: 'weight', unitLabel: 'Kg' },
+            { name: 'Champú Antipulgas 250ml', sku: 'PET-003', costPrice: 2.50, unitPrice: 4.50, stock: 18, reorderLevel: 4, sellBy: 'unit', unitLabel: 'und' },
+            { name: 'Collar Ajustable + Correa Paseo', sku: 'PET-004', costPrice: 3.20, unitPrice: 6.00, stock: 15, reorderLevel: 4, sellBy: 'unit', unitLabel: 'und' },
+            { name: 'Juguete Pelota / Hueso Mordedor', sku: 'PET-005', costPrice: 1.40, unitPrice: 2.90, stock: 24, reorderLevel: 5, sellBy: 'unit', unitLabel: 'und' },
         ],
     },
     {

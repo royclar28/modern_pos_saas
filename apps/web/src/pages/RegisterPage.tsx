@@ -11,6 +11,7 @@ export type BusinessTypeKey =
     | 'BOUTIQUE'
     | 'FARMACIA'
     | 'CAFETERIA'
+    | 'MASCOTAS'
     | 'OTRO';
 
 interface BusinessTypeOption {
@@ -70,6 +71,14 @@ const BUSINESS_TYPES: BusinessTypeOption[] = [
         placeholder: 'Ej: Café & Panadería San José',
         categoriesPreview: 'Café, Panadería, Comida Rápida, Bebidas Frías, Postres',
         featureHighlight: 'Venta rápida de mostrador + Multi-moneda BCV',
+    },
+    {
+        id: 'MASCOTAS',
+        emoji: '🐾',
+        label: 'Tienda de Mascotas / Pet Shop',
+        placeholder: 'Ej: Pet Shop Huellitas',
+        categoriesPreview: 'Alimentos, Snacks, Accesorios, Higiene, Juguetes, Salud',
+        featureHighlight: 'Venta por Kg (granel) + Catálogo por WhatsApp',
     },
     {
         id: 'OTRO',

@@ -25,6 +25,7 @@ class Store extends Model
         'FARMACIA',
         'BOUTIQUE',
         'CAFETERIA',
+        'MASCOTAS',
         'OTRO',
     ];
 
@@ -121,6 +122,14 @@ class Store extends Model
                 ['name' => 'Comida Rápida y Combos',   'sort_order' => 3],
                 ['name' => 'Bebidas Frías y Jugos',    'sort_order' => 4],
                 ['name' => 'Postres y Dulces',         'sort_order' => 5],
+            ],
+            'MASCOTAS' => [
+                ['name' => 'Alimentos y Perrarina',    'sort_order' => 1],
+                ['name' => 'Snacks y Premios',         'sort_order' => 2],
+                ['name' => 'Accesorios y Correas',     'sort_order' => 3],
+                ['name' => 'Higiene y Peluquería',     'sort_order' => 4],
+                ['name' => 'Juguetes',                 'sort_order' => 5],
+                ['name' => 'Salud y Antiparasitarios', 'sort_order' => 6],
             ],
             'OTRO' => [
                 ['name' => 'General',                  'sort_order' => 1],
